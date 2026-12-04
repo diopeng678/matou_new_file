@@ -74,6 +74,6 @@ int main()
     pthread_join(t3, NULL);
     pthread_join(t4, NULL);
 
-    // pthread_mutex_destroy(&lock);
+
     return 0;
 }
