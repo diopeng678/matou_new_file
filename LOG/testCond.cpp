@@ -1,61 +1,17 @@
-#include <iostream>
-#include <vector>
+#include "Log.hpp"
+
 #include <string>
-#include <unistd.h>
-#include <pthread.h>
 
-#define NUM 5
-int cnt = 1000;
+int main() {
+  Logmodule::Logger logger;
 
-pthread_mutex_t glock = PTHREAD_MUTEX_INITIALIZER; 
-pthread_cond_t gcond = PTHREAD_COND_INITIALIZER;   
+  logger.EnableConsoleLogStrategy();
+  logger.Debug("main.cpp", __LINE__) << "调试信息：" << 123;
+  logger.Info("main.cpp", __LINE__) << "程序启动成功";
 
-void *threadrun(void *args)
-{
-    std::string name = static_cast<const char *>(args);
-    while (true)
-    {
-        pthread_mutex_lock(&glock);
-    
-        pthread_cond_wait(&gcond, &glock); // glock在pthread_cond_wait之前，会被自动释放掉
-        std::cout << name << " 计算: " << cnt << std::endl;
-        cnt++;
-        pthread_mutex_unlock(&glock);
-    }
-}
+  logger.EnableFileLogStrategy();
+  logger.Warning("main.cpp", __LINE__) << "jinggaojinggao";
+  logger.Error("main.cpp", __LINE__) << "操作失败，错误码：" << 404;
 
-int main()
-{
-    std::vector<pthread_t> threads;
-    for (int i = 0; i < NUM; i++)
-    {
-        pthread_t tid;
-        char *name = new char[64];
-        snprintf(name, 64, "thread-%d", i);
-        int n = pthread_create(&tid, nullptr, threadrun, name);
-        if (n != 0)
-            continue;
-        threads.push_back(tid);
-        sleep(1);
-    }
-
-    sleep(3);
-
-    while(true)
-    {
-        std::cout << "唤醒所有线程... " << std::endl;
-        pthread_cond_broadcast(&gcond);
-        
-        // std::cout << "唤醒一个线程... " << std::endl;
-        // pthread_cond_signal(&gcond);
-        sleep(1);
-    }
-
-    for (auto &id : threads)
-    {
-        int m = pthread_join(id, nullptr);
-        (void)m;
-    }
-
-    return 0;
+  return 0;
 }
