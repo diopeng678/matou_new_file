@@ -2,7 +2,7 @@
 
 #include<iostream>
 #include<pthread.h>
-#include<Mutex.hpp>
+#include"Mutex.hpp"
 
 using namespace MutexModule;
 
@@ -10,6 +10,7 @@ namespace CondModule
 {
     class Cond
     {
+        public:
         Cond()
         {
             pthread_cond_init(&cond, NULL);

@@ -1,117 +1,232 @@
-#pragma once 
+// #pragma once 
 
-#include<iostream>
-#include<string>
-#include<pthread.h>
-#include<cstdio>
-#include<cstring>
-#include<functional>
-#include"Log.hpp"
+// #include<iostream>
+// #include<string>
+// #include<pthread.h>
+// #include<cstdio>
+// #include<cstring>
+// #include<functional>
+// #include"Log.hpp"
 
-using namespace Logmodule;
+// using namespace LogModule;
+
+// namespace ThreadModule
+// {
+//     static int number = 1;
+
+//     class Thread 
+//     {
+        
+//         using func_t  = std::function<void()>;
+//     private:
+//         void EnableDetach()
+//         {
+//             _isdetach = true;
+//         }    
+//         void EnableRunning()
+//         {
+//             _isrunning = true;
+//         }
+
+//         static void *Routine(void *args)
+//         {
+//             Thread *self = static_cast<Thread*>(args);
+//             self -> EnableRunning();
+//             if(self -> _isdetach)
+//             self -> Detach();
+//             pthread_setname_np(self->_tid,self->_name.c_str());
+//             return nullptr;
+//         }
+
+//         public:
+//         Thread(func_t func)
+//         :_tid(0),
+//         _isdetach(false),
+//         _isrunning(false),
+//         res(nullptr),
+//         _func(func)
+//         {
+//             _name = "thread - " + std::to_string(number ++);
+//         }
+
+//         void Detach()
+//         {
+//             if(_isdetach)
+//                 return ;
+//             if (_isrunning)
+//             {
+//                 pthread_detach(_tid);
+//             }
+//             EnableDetach();
+//         }
+
+//         bool Start()
+//         {
+//             if(_isrunning)
+//                 return false;
+//             int n = pthread_create(&_tid, nullptr, Routine,this);
+//             if(n != 0)
+//             {
+//                 return false;
+//             }
+//             else
+//             {
+//                 return true;
+//             }
+            
+//         }
+//         bool Stop()
+//         {
+//             if(_isrunning)
+//             {
+//                 int n = pthread_cancel(_tid);
+//                 if(n != 0)
+//                     return false;
+//                 else
+//                 {   
+//                     _isrunning = false;
+//                     return true;
+//                 } 
+//             }
+//             return false;
+//         }
+
+//         void Join ()
+//         {
+//             if(_isdetach)
+//                 return;
+//             int n = pthread_join(_tid , &res);
+//             if(n != 0)
+//             {
+//                 LOG(LogLevel::DEBUG) << "Jion线程失败";
+//             }
+//             else
+//             {
+//                 LOG(LogLevel::DEBUG) << "Jion线程成功";
+//             }
+//         }
+//         ~Thread();
+
+//         private:
+//         pthread_t _tid;
+//         std::string _name;
+//         bool _isdetach;
+//         bool _isrunning;
+//         void *res;
+//         func_t _func;
+//     };
+// }
+#ifndef _THREAD_H_
+#define _THREAD_H_
+
+#include <iostream>
+#include <string>
+#include <pthread.h>
+#include <cstdio>
+#include <cstring>
+#include <functional>
 
 namespace ThreadModule
 {
-    static int number = 1;
+    static int number = 1; // bug
 
-    class Thread 
+    class Thread
     {
-        
-        using func_t  = std::function<void()>;
+        using func_t = std::function<void()>; // 暂时这样写，完全够了
     private:
         void EnableDetach()
         {
             _isdetach = true;
-        }    
+        }
         void EnableRunning()
         {
             _isrunning = true;
         }
-
-        static void *Routine(void *args)
+        static void *Routine(void *args) // 属于类内的成员函数，默认包含this指针！
         {
-            Thread *self = static_cast<Thread*>(args);
-            self -> EnableRunning();
-            if(self -> _isdetach)
-            self -> Detach();
-            pthread_setname_np(self->_tid,self->_name.c_str());
-        }
+            Thread *self = static_cast<Thread *>(args);
+            self->EnableRunning();
+            if (self->_isdetach)
+                self->Detach();
+            pthread_setname_np(self->_tid, self->_name.c_str());
+            self->_func(); // 回调处理
 
-        public:
+            return nullptr;
+        }
+        // bug
+    public:
         Thread(func_t func)
-        :_tid(0),
-        _isdetach(false),
-        _isrunning(false),
-        res(nullptr),
-        _func(func)
+            : _tid(0),
+              _isdetach(false),
+              _isrunning(false),
+              _started(false),
+              res(nullptr),
+              _func(func)
         {
-            _name = "thread - " + std::to_string(number ++);
+            _name = "thread-" + std::to_string(number++);
         }
-
         void Detach()
         {
-            if(_isdetach)
-                return ;
+            if (_isdetach)
+                return;
             if (_isrunning)
-            {
                 pthread_detach(_tid);
-            }
             EnableDetach();
         }
 
         bool Start()
         {
-            if(_isrunning)
+            if (_started)
                 return false;
-            int n = pthread_create(&_tid, nullptr, Routine,this);
-            if(n != 0)
+            int n = pthread_create(&_tid, nullptr, Routine, this);
+            if (n != 0)
             {
                 return false;
             }
-            else
-            {
-                return true;
-            }
-            
+            _started = true;
+            return true;
         }
         bool Stop()
         {
-            if(_isrunning)
+            if (_isrunning)
             {
                 int n = pthread_cancel(_tid);
-                if(n != 0)
+                if (n != 0)
+                {
                     return false;
+                }
                 else
-                {   
+                {
                     _isrunning = false;
                     return true;
-                } 
+                }
             }
             return false;
         }
-
-        void Join ()
+        void Join()
         {
-            if(_isdetach)
+            if (_isdetach || !_started)
+            {
                 return;
-            int n = pthread_join(_tid , &res);
-            if(n != 0)
-            {
-                LOG(LogLevel::DEBUG) << "Jion线程失败";
             }
-            else
-            {
-                LOG(LogLevel::DEBUG) << "Jion线程成功";
-            }
+            int n = pthread_join(_tid, &res);
+            if (n == 0)
+                _started = false;
         }
-        ~Thread();
+        ~Thread()
+        {
+            Join();
+        }
 
-        private:
+    private:
         pthread_t _tid;
         std::string _name;
         bool _isdetach;
         bool _isrunning;
+        bool _started;
         void *res;
         func_t _func;
     };
 }
+
+#endif
