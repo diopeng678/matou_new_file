@@ -20,12 +20,13 @@ using func_t = std::function<std::string(const std::string&)>;
 class Udpserver
 {
 public:
-    Udpserver(const std::string &ip, uint32_t port)
-    :_socketfd(defaultfd),
-    //_ip(ip),
-    _port(port)
-    {
-    }
+    Udpserver(uint16_t port, func_t func)
+    : _socketfd(defaultfd),
+      _port(port),
+      _isrunning(false),
+      _func(func)
+            {
+            }
     void Init()
     {
         //建立套接字
